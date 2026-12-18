@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cd]
+venv/
+.venv/
+env/
+build/
+dist/
+
+# Node.js
+node_modules/
+.cache/
+.DS_Store
+
+# Distribution/Build Artifacts
+releases/
+*.exe
+*.dll
+*.toc
+_internal/
+
+# Environment / Secrets
+.env
+.env.local

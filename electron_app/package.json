@@ -1,0 +1,19 @@
+{
+  "name": "HyperDeck Controller",
+  "version": "3.4.1",
+  "description": "A desktop application to control HyperDeck devices.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "package-win": "electron-packager . --overwrite --asar=true --platform=win32 --arch=x64 --icon=assets/icon.ico --prune=true --out=releases --version-string.CompanyName=CE --version-string.FileDescription=HyperDeckController --version-string.ProductName=\"HyperDeck Controller\" --ignore=\"locales/((?!en-US|en-GB).)*\\.pak$\"",
+    "build-installer": "makensis installer.nsi",
+    "build-windows": "npm run package-win && npm run build-installer"
+  },
+  "keywords": [],
+  "author": "Neomal Abeyratne",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^29.0.0",
+    "electron-packager": "^17.1.2"
+  }
+}

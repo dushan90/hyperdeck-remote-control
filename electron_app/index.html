@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HyperDeck Control App</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Tell Tailwind to use our CSS variables for the color palette
+        tailwind.config = {
+          theme: {
+            extend: {
+              colors: {
+                'text': 'var(--text)',
+                'text-muted': 'var(--text-muted)',
+                'background': 'var(--bg)',
+                'bg-dark': 'var(--bg-dark)',
+                'bg-light': 'var(--bg-light)',
+                'primary': 'var(--primary)',
+                'secondary': 'var(--secondary)',
+                'accent': 'var(--primary)',
+                'highlight': 'var(--highlight)',
+                'border': 'var(--border)',
+                'border-muted': 'var(--border-muted)',
+                'danger': 'var(--danger)',
+                'warning': 'var(--warning)',
+                'success': 'var(--success)',
+                'info': 'var(--info)',
+              },
+            }
+          }
+        }
+    </script>
+    <!-- Fonts: Inter for general text, Montserrat for buttons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        /* New CSS Variables from the provided theme */
+        :root {
+            /* hsl (fallback color) */
+            --bg-dark: hsl(229 100% 4%);
+            --bg: hsl(217 100% 6%);
+            --bg-light: hsl(210 100% 9%);
+            --text: hsl(209 100% 97%);
+            --text-muted: hsl(209 77% 71%);
+            --highlight: hsl(207 71% 37%);
+            --border: hsl(203 100% 22%);
+            --border-muted: hsl(207 100% 15%);
+            --primary: hsl(209 93% 71%);
+            --secondary: hsl(32 72% 62%);
+            --danger: hsl(8 63% 66%);
+            --warning: hsl(52 49% 46%);
+            --success: hsl(151 41% 51%);
+            --info: hsl(217 73% 68%);
+            /* oklch */
+            --bg-dark: oklch(0.1 0.06 248);
+            --bg: oklch(0.15 0.06 248);
+            --bg-light: oklch(0.2 0.06 248);
+            --text: oklch(0.96 0.1 248);
+            --text-muted: oklch(0.76 0.1 248);
+            --highlight: oklch(0.5 0.12 248);
+            --border: oklch(0.4 0.12 248);
+            --border-muted: oklch(0.3 0.12 248);
+            --primary: oklch(0.76 0.12 248);
+            --secondary: oklch(0.76 0.12 68);
+            --danger: oklch(0.7 0.12 30);
+            --warning: oklch(0.7 0.12 100);
+            --success: oklch(0.7 0.12 160);
+            --info: oklch(0.7 0.12 260);
+        }
+        body.light {
+            /* hsl (fallback color) */
+            --bg-dark: hsl(210 100% 91%);
+            --bg: hsl(210 100% 96%);
+            --bg-light: hsl(210 100% 100%);
+            --text: hsl(230 100% 10%);
+            --text-muted: hsl(203 100% 22%);
+            --highlight: hsl(209 100% 100%);
+            --border: hsl(208 53% 51%);
+            --border-muted: hsl(209 73% 63%);
+            --primary: hsl(203 100% 22%);
+            --secondary: hsl(36 100% 16%);
+            --danger: hsl(7 47% 42%);
+            --warning: hsl(53 100% 17%);
+            --success: hsl(161 100% 19%);
+            --info: hsl(217 50% 44%);
+            /* oklch */
+            --bg-dark: oklch(0.92 0.06 248);
+            --bg: oklch(0.96 0.06 248);
+            --bg-light: oklch(1 0.06 248);
+            --text: oklch(0.15 0.12 248);
+            --text-muted: oklch(0.4 0.12 248);
+            --highlight: oklch(1 0.12 248);
+            --border: oklch(0.6 0.12 248);
+            --border-muted: oklch(0.7 0.12 248);
+            --primary: oklch(0.4 0.12 248);
+            --secondary: oklch(0.4 0.12 68);
+            --danger: oklch(0.5 0.12 30);
+            --warning: oklch(0.5 0.12 100);
+            --success: oklch(0.5 0.12 160);
+            --info: oklch(0.5 0.12 260);
+        }
+
+        /* Base styles for the body using new variables */
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+            color: var(--text);
+            flex-direction: column;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+        }
+
+        /* Card container styles */
+        .card-container {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+            padding: 0 1rem;
+        }
+
+        /* Individual card styles */
+        .card {
+            background-color: var(--bg-light);
+            border: 2px solid var(--border-muted);
+            border-radius: 1rem;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2), 0 10px 30px rgba(0, 0, 0, 0.4);
+            padding: 2rem;
+            flex: 1 1 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            min-height: 250px;
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 15px rgba(0,0,0,0.4), 0 15px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            justify-content: space-between;
+        }
+        
+        /* General button styles for a modern, sleek look */
+        .btn-base {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            flex: 1 1 auto;
+            min-width: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Styling for the main control buttons */
+        .btn-control {
+            background-color: var(--primary);
+            color: var(--bg-dark); /* Using a dark color for text on the primary button */
+            border: 1px solid var(--border);
+        }
+        .btn-control:hover:not(:disabled) {
+            background: var(--highlight);
+            box-shadow: 0 0 0 2px var(--text-muted), 0 6px 15px rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+            cursor: pointer;
+        }
+
+        /* Styling for danger buttons */
+        .btn-danger {
+            background: var(--danger);
+            color: var(--bg-dark);
+            border: 1px solid var(--danger);
+        }
+        .btn-danger:hover:not(:disabled) {
+            background: var(--text-muted);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+            cursor: pointer;
+        }
+        
+        /* Status box styles */
+        .status-box {
+            background-color: var(--bg-dark);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        #connectionStatusIndicator {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: var(--text-muted); /* Default color */
+            transition: background-color 0.3s ease;
+        }
+        
+        .status-connected {
+            background-color: var(--success);
+        }
+        .status-disconnected {
+            background-color: var(--danger);
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .card {
+                flex-basis: 100%;
+            }
+            .button-group {
+                flex-direction: column;
+            }
+            .btn-base {
+                width: 100%;
+            }
+        }
+        
+        /* Modal and popover styles */
+        .popover {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: var(--secondary); /* Corrected to use a CSS variable */
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease-in-out;
+            width: 90%;
+            max-width: 400px;
+            color: var(--bg-dark); /* Corrected to use a CSS variable */
+        }
+        .popover.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .close-popover-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--bg-dark); /* Corrected to use a CSS variable */
+            cursor: pointer;
+        }
+        
+        /* New CSS rule for disabled buttons */
+        .btn-base:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        /* Explicitly set pointer cursor for buttons */
+        button {
+            cursor: pointer;
+        }
+        /* Ensure input fields have a text cursor */
+        input[type="text"] {
+            cursor: text;
+        }
+        /* Style for SVG icons */
+        .btn-base svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+            stroke-width: 2;
+            stroke: currentColor;
+        }
+
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            transition: color 0.2s ease;
+        }
+        .toggle-btn:hover {
+            color: var(--highlight);
+        }
+    </style>
+</head>
+<body class="bg-background text-text flex flex-col min-h-screen">
+
+    <!-- About Popover -->
+    <div id="aboutPopover" class="popover">
+        <button id="closeAboutPopover" class="close-popover-btn">&times;</button>
+        <h3 id="appTitle" class="text-xl font-bold mb-2"></h3>
+        <p id="appVersion" class="text-sm"></p>
+        <p id="appAuthor" class="text-sm mt-1"></p>
+    </div>
+
+    <!-- Main Content -->
+    <header class="w-full flex justify-between items-center px-6 py-4 fixed top-0 left-0 bg-bg-light/80 backdrop-blur-sm z-50">
+        <h1 class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">HyperDeck Control</h1>
+        <div class="flex items-center gap-4">
+            <button id="themeToggle" class="toggle-btn">
+                <svg id="sunIcon" class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="display: none;">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <svg id="moonIcon" class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+            </button>
+            <button id="aboutButton" class="toggle-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center p-8 mt-8">
+        <div class="card-container">
+            <!-- Connection Card -->
+            <div class="card">
+                <h2 class="text-2xl font-extrabold text-primary mb-4">Connection</h2>
+                <div class="flex items-center gap-4">
+                    <input type="text" id="hyperdeckIpInput" placeholder="HyperDeck IP Address" class="flex-grow p-3 rounded-lg bg-bg-dark border border-border-muted text-text placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-primary cursor-text">
+                    <button id="connectButton" class="btn-base btn-control">Connect</button>
+                    <button id="disconnectButton" class="btn-base btn-danger" style="display:none;">Disconnect</button>
+                </div>
+                <div class="status-box border-2 border-border">
+                    <span id="connectionStatusIndicator" class="w-4 h-4 rounded-full transition-colors"></span>
+                    <span id="connectionStatusText" class="text-sm text-text-muted font-medium">Disconnected</span>
+                </div>
+                <div class="bg-bg-light p-4 rounded-lg border border-border-muted">
+                    <p class="text-sm text-text-muted">Status:</p>
+                    <p id="statusMessage" class="text-sm font-medium text-text mt-1">Ready</p>
+                </div>
+            </div>
+
+            <!-- Input & Media Card -->
+            <div class="card">
+                <h2 class="text-2xl font-extrabold text-primary mb-4">Input & Media</h2>
+                <div class="flex flex-col gap-4">
+                    <div class="button-group">
+                        <button id="sdiInputButton" class="btn-base btn-control">SDI</button>
+                        <button id="hdmiInputButton" class="btn-base btn-control">HDMI</button>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <label for="clipNameInput" class="text-sm text-text-muted">Optional Clip Name:</label>
+                        <input type="text" id="clipNameInput" placeholder="Enter clip name" class="p-3 rounded-lg bg-bg-dark border border-border-muted text-text placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-primary cursor-text">
+                    </div>
+                    <div class="button-group">
+                        <button id="recordButton" class="btn-base btn-control">Record</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Playback Control Card -->
+            <div class="card">
+                <h2 class="text-2xl font-extrabold text-primary mb-4">Playback Controls</h2>
+                <div class="button-group">
+                    <!-- Play button with SVG icon -->
+                    <button id="playButton" class="btn-base btn-control">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z" stroke="none"/>
+                        </svg>
+                    </button>
+                    <!-- Stop button with SVG icon -->
+                    <button id="stopButton" class="btn-base btn-danger">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                            <path d="M6 6h12v12H6z" stroke="none"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="button-group">
+                    <!-- Previous Clip button with SVG icon -->
+                    <button id="prevClipButton" class="btn-base btn-control">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                            <path d="M12 19L5 12L12 5V19zM19 5h-2v14h2V5z" stroke="none"/>
+                        </svg>
+                    </button>
+                    <!-- Next Clip button with SVG icon -->
+                    <button id="nextClipButton" class="btn-base btn-control">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                            <path d="M12 5L19 12L12 19V5zM5 5h2v14H5V5z" stroke="none"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="flex flex-col gap-2 p-4 bg-bg-light rounded-lg border border-border-muted">
+                    <p class="text-sm text-text-muted">Timecode:</p>
+                    <div id="timecodeDisplay" class="text-xl font-mono font-bold text-primary">00:00:00:00</div>
+                </div>
+            </div>
+            
+            <!-- Device Status Card -->
+            <div class="card">
+                <h2 class="text-2xl font-extrabold text-primary mb-4">Device Status</h2>
+                <div class="bg-bg-light p-4 rounded-lg border border-border-muted flex flex-col gap-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-medium">Status:</span>
+                        <span id="currentStatusSpan" class="font-bold text-text">Stopped</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-medium">Input Source:</span>
+                        <span id="currentInputSourceSpan" class="font-bold text-text">N/A</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-medium">Input Format:</span>
+                        <span id="currentInputFormatSpan" class="font-bold text-text">N/A</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-medium">Audio Channels:</span>
+                        <span id="currentAudioChannelsSpan" class="font-bold text-text">N/A</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Use a constant for the local storage key for better maintainability
+        const LOCAL_STORAGE_KEY_IP = 'hyperdeck-ip';
+        const LOCAL_STORAGE_THEME = 'theme';
+        
+        // Caching DOM elements for efficiency
+        const hyperdeckIpInput = document.getElementById('hyperdeckIpInput');
+        const connectButton = document.getElementById('connectButton');
+        const disconnectButton = document.getElementById('disconnectButton');
+        const connectionStatusIndicator = document.getElementById('connectionStatusIndicator');
+        const connectionStatusText = document.getElementById('connectionStatusText');
+        const statusMessage = document.getElementById('statusMessage');
+        const timecodeDisplay = document.getElementById('timecodeDisplay');
+        const playButton = document.getElementById('playButton');
+        const stopButton = document.getElementById('stopButton');
+        const recordButton = document.getElementById('recordButton');
+        const prevClipButton = document.getElementById('prevClipButton');
+        const nextClipButton = document.getElementById('nextClipButton');
+        const sdiInputButton = document.getElementById('sdiInputButton');
+        const hdmiInputButton = document.getElementById('hdmiInputButton');
+        const clipNameInput = document.getElementById('clipNameInput');
+        const currentStatusSpan = document.getElementById('currentStatusSpan');
+        const currentInputSourceSpan = document.getElementById('currentInputSourceSpan');
+        const currentInputFormatSpan = document.getElementById('currentInputFormatSpan');
+        const currentAudioChannelsSpan = document.getElementById('currentAudioChannelsSpan');
+        const aboutButton = document.getElementById('aboutButton');
+        const aboutPopover = document.getElementById('aboutPopover');
+        const closeAboutPopover = document.getElementById('closeAboutPopover');
+        const appTitle = document.getElementById('appTitle');
+        const appVersion = document.getElementById('appVersion');
+        const appAuthor = document.getElementById('appAuthor');
+        const themeToggle = document.getElementById('themeToggle');
+        const moonIcon = document.getElementById('moonIcon');
+        const sunIcon = document.getElementById('sunIcon');
+
+        // Function to show status messages with styling
+        function showStatusMessage(message, type = 'status-info') {
+            statusMessage.textContent = message;
+            statusMessage.classList.remove('text-success', 'text-danger', 'text-warning', 'text-info');
+            if (type === 'status-success') {
+                statusMessage.classList.add('text-success');
+            } else if (type === 'status-error') {
+                statusMessage.classList.add('text-danger');
+            } else if (type === 'status-warn') {
+                statusMessage.classList.add('text-warning');
+            } else if (type === 'status-info') {
+                statusMessage.classList.add('text-info');
+            } else {
+                statusMessage.classList.add('text-text-muted');
+            }
+        }
+        
+        // Function to update connection status UI elements
+        function updateConnectionStatus(status) {
+            if (status === 'connected') {
+                connectionStatusIndicator.classList.remove('status-disconnected');
+                connectionStatusIndicator.classList.add('status-connected');
+                connectionStatusText.textContent = 'Connected';
+                connectButton.style.display = 'none';
+                disconnectButton.style.display = 'block';
+                // Enable control buttons when connected
+                playButton.disabled = false;
+                stopButton.disabled = false;
+                recordButton.disabled = false;
+                prevClipButton.disabled = false;
+                nextClipButton.disabled = false;
+                sdiInputButton.disabled = false;
+                hdmiInputButton.disabled = false;
+                clipNameInput.disabled = false;
+            } else {
+                connectionStatusIndicator.classList.remove('status-connected');
+                connectionStatusIndicator.classList.add('status-disconnected');
+                connectionStatusText.textContent = 'Disconnected';
+                connectButton.style.display = 'block';
+                disconnectButton.style.display = 'none';
+                // Disable control buttons when disconnected
+                playButton.disabled = true;
+                stopButton.disabled = true;
+                recordButton.disabled = true;
+                prevClipButton.disabled = true;
+                nextClipButton.disabled = true;
+                sdiInputButton.disabled = true;
+                hdmiInputButton.disabled = true;
+                clipNameInput.disabled = true;
+            }
+        }
+
+        // --- Theme Toggle Logic ---
+        function applyTheme(theme) {
+            if (theme === 'light') {
+                document.body.classList.add('light');
+                moonIcon.style.display = 'block';
+                sunIcon.style.display = 'none';
+            } else {
+                document.body.classList.remove('light');
+                moonIcon.style.display = 'none';
+                sunIcon.style.display = 'block';
+            }
+        }
+        
+        function toggleTheme() {
+            if (document.body.classList.contains('light')) {
+                applyTheme('dark');
+                localStorage.setItem(LOCAL_STORAGE_THEME, 'dark');
+            } else {
+                applyTheme('light');
+                localStorage.setItem(LOCAL_STORAGE_THEME, 'light');
+            }
+        }
+
+        // --- Event Listeners and IPC Communication ---
+        
+        // Add event listener for when the DOM is fully loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedIp = localStorage.getItem(LOCAL_STORAGE_KEY_IP);
+            if (savedIp) {
+                hyperdeckIpInput.value = savedIp;
+                showStatusMessage('Loaded HyperDeck IP from previous session. Click Connect to verify.', 'status-info');
+            } else {
+                showStatusMessage('Enter HyperDeck IP and use buttons to control.', 'status-info');
+            }
+
+            // Apply saved theme preference or default to dark
+            const savedTheme = localStorage.getItem(LOCAL_STORAGE_THEME) || 'dark';
+            applyTheme(savedTheme);
+
+            // Set initial state of buttons and connection status
+            updateConnectionStatus('disconnected');
+            timecodeDisplay.textContent = '00:00:00:00'; 
+            currentStatusSpan.textContent = 'N/A';
+            currentInputSourceSpan.textContent = 'N/A';
+            currentInputFormatSpan.textContent = 'N/A';
+            currentAudioChannelsSpan.textContent = 'N/A';
+        });
+
+        // Save IP to localStorage whenever the input changes
+        hyperdeckIpInput.addEventListener('input', () => {
+            localStorage.setItem(LOCAL_STORAGE_KEY_IP, hyperdeckIpInput.value.trim());
+            // Reset status when IP changes, as connection might be affected
+            updateConnectionStatus('disconnected');
+            showStatusMessage('IP changed. Click Connect to verify.', 'status-warning');
+        });
+
+        // Connect button click handler
+        connectButton.addEventListener('click', async () => {
+            const ip = hyperdeckIpInput.value.trim();
+            if (ip) {
+                showStatusMessage(`Attempting to connect to ${ip}...`, 'status-info');
+                try {
+                    const response = await window.electronAPI.connectHyperdeck(ip);
+                    if (response.success) {
+                        updateConnectionStatus('connected');
+                        showStatusMessage(response.message, 'status-success');
+                    } else {
+                        updateConnectionStatus('disconnected');
+                        showStatusMessage(response.message, 'status-error');
+                    }
+                } catch (error) {
+                    updateConnectionStatus('disconnected');
+                    showStatusMessage(`Failed to connect: ${error.message}`, 'status-error');
+                }
+            } else {
+                showStatusMessage('Please enter a HyperDeck IP address.', 'status-warning');
+            }
+        });
+
+        // Disconnect button click handler
+        disconnectButton.addEventListener('click', async () => {
+            showStatusMessage('Disconnecting...', 'status-info');
+            try {
+                const response = await window.electronAPI.disconnectHyperdeck();
+                updateConnectionStatus('disconnected');
+                showStatusMessage(response.message, 'status-info');
+            } catch (error) {
+                updateConnectionStatus('disconnected');
+                showStatusMessage(`Failed to disconnect: ${error.message}`, 'status-error');
+            }
+        });
+
+        // Listener for direct responses from HyperDeck (e.g., confirmations)
+        window.electronAPI.onHyperdeckResponse((response) => {
+            if (response.success) {
+                showStatusMessage(response.message, 'status-success');
+            } else {
+                showStatusMessage(response.message, 'status-error');
+            }
+        });
+
+        // Listener for continuous status updates from HyperDeck
+        window.electronAPI.onHyperdeckStatusUpdate((status) => {
+            try {
+                // Split the response into lines and process each line
+                const lines = status.split('\r\n').filter(line => line.trim() !== '');
+                const statusData = {};
+                lines.forEach(line => {
+                    const parts = line.split(':');
+                    if (parts.length > 1) {
+                        const key = parts[0].trim();
+                        const value = parts.slice(1).join(':').trim();
+                        // Special handling for timecode which has a different format
+                        if (key === 'timecode') {
+                            timecodeDisplay.textContent = value;
+                        } else {
+                            statusData[key] = value;
+                        }
+                    }
+                });
+                
+                // Update the UI with the parsed status data
+                if (statusData['status']) {
+                    currentStatusSpan.textContent = statusData['status'];
+                }
+                if (statusData['video input']) {
+                    currentInputSourceSpan.textContent = statusData['video input'];
+                }
+                if (statusData['video format']) {
+                    currentInputFormatSpan.textContent = statusData['video format'];
+                }
+                if (statusData['audio channels']) {
+                    currentAudioChannelsSpan.textContent = statusData['audio channels'];
+                }
+
+                showStatusMessage('Device status updated.', 'status-info');
+            } catch (e) {
+                console.error('Error parsing status update:', e);
+                showStatusMessage('Error processing status update.', 'status-error');
+            }
+        });
+
+        // Control button event listeners
+        playButton.addEventListener('click', () => {
+            window.electronAPI.sendHyperdeckCommand('play');
+        });
+
+        stopButton.addEventListener('click', () => {
+            window.electronAPI.sendHyperdeckCommand('stop');
+        });
+
+        recordButton.addEventListener('click', () => {
+            const clipName = clipNameInput.value.trim();
+            let command = 'record';
+            if (clipName) {
+                command += `: name: "${clipName}"`;
+            }
+            window.electronAPI.sendHyperdeckCommand(command);
+        });
+
+        prevClipButton.addEventListener('click', () => {
+            window.electronAPI.sendHyperdeckCommand('goto: clip previous');
+        });
+
+        nextClipButton.addEventListener('click', () => {
+            window.electronAPI.sendHyperdeckCommand('goto: clip next');
+        });
+        
+        // Input selection button event listeners
+        sdiInputButton.addEventListener('click', () => {
+            window.electronAPI.sendHyperdeckCommand('input: sdi');
+        });
+
+        hdmiInputButton.addEventListener('click', () => {
+            window.electronAPI.sendHyperdeckCommand('input: hdmi');
+        });
+
+        // About Popover functionality
+        let popoverVisible = false;
+
+        async function showAboutPopover() {
+            if (popoverVisible) return;
+            const appInfo = await window.electronAPI.getAppInfo();
+            appTitle.textContent = appInfo.name;
+            appVersion.textContent = `Version: ${appInfo.version}`;
+            appAuthor.textContent = `Author: ${appInfo.author}`;
+            
+            aboutPopover.classList.add('show');
+            popoverVisible = true;
+        }
+
+        function hideAboutPopover() {
+            aboutPopover.classList.remove('show');
+            popoverVisible = false;
+        }
+
+        aboutButton.addEventListener('click', showAboutPopover);
+        closeAboutPopover.addEventListener('click', hideAboutPopover);
+        window.electronAPI.onShowAboutPopover(showAboutPopover);
+        themeToggle.addEventListener('click', toggleTheme);
+    </script>
+</body>
+</html>

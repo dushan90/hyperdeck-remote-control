@@ -1,6 +1,6 @@
 # HyperDeck Remote Control
 
-![App Screenshot](Screenshot.png)
+![App Screenshot](./Screenshot.png)
 
 ## Features
 - **Connect/Disconnect**: Establish a connection to a HyperDeck device.

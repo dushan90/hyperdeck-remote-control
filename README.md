@@ -1,6 +1,6 @@
 # HyperDeck Remote Control
 
-A web-based interface to control Blackmagic Design HyperDeck devices over a local area network (LAN).
+![App Screenshot](Screenshot.png)
 
 ## Features
 - **Connect/Disconnect**: Establish a connection to a HyperDeck device.

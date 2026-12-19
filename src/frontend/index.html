@@ -90,7 +90,7 @@
             --bg-light: oklch(1 0.06 248);
             --text: oklch(0.15 0.12 248);
             --text-muted: oklch(0.4 0.12 248);
-            --highlight: oklch(1 0.12 248);
+            --highlight: oklch(0 0.12 248);
             --border: oklch(0.6 0.12 248);
             --border-muted: oklch(0.7 0.12 248);
             --primary: oklch(0.4 0.12 248);
@@ -156,7 +156,7 @@
             gap: 0.75rem;
             justify-content: space-between;
         }
-        
+
         /* General button styles for a modern, sleek look */
         .btn-base {
             font-family: 'Montserrat', sans-serif;
@@ -173,7 +173,7 @@
             align-items: center;
             justify-content: center;
         }
-        
+
         /* Styling for the main control buttons */
         .btn-control {
             background-color: var(--primary);
@@ -199,7 +199,7 @@
             transform: translateY(-2px);
             cursor: pointer;
         }
-        
+
         /* Status box styles */
         .status-box {
             background-color: var(--bg-dark);
@@ -209,7 +209,7 @@
             align-items: center;
             gap: 1rem;
         }
-        
+
         #connectionStatusIndicator {
             width: 16px;
             height: 16px;
@@ -217,14 +217,14 @@
             background-color: var(--text-muted); /* Default color */
             transition: background-color 0.3s ease;
         }
-        
+
         .status-connected {
             background-color: var(--success);
         }
         .status-disconnected {
             background-color: var(--danger);
         }
-        
+
         /* Responsive adjustments */
         @media (max-width: 768px) {
             .card {
@@ -237,24 +237,25 @@
                 width: 100%;
             }
         }
-        
+
         /* Modal and popover styles */
         .popover {
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background-color: var(--secondary); /* Corrected to use a CSS variable */
+            background-color: var(--bg-light);
+            border: 1px solid var(--border);
             border-radius: 1.5rem;
-            padding: 1.5rem;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
             z-index: 1000;
             opacity: 0;
             visibility: hidden;
-            transition: all 0.3s ease-in-out;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             width: 90%;
             max-width: 400px;
-            color: var(--bg-dark); /* Corrected to use a CSS variable */
+            color: var(--text);
         }
         .popover.show {
             opacity: 1;
@@ -263,15 +264,19 @@
         }
         .close-popover-btn {
             position: absolute;
-            top: 1rem;
-            right: 1rem;
+            top: 0.75rem;
+            right: 0.75rem;
             background: none;
             border: none;
             font-size: 1.5rem;
-            color: var(--bg-dark); /* Corrected to use a CSS variable */
+            color: var(--text-muted);
             cursor: pointer;
+            transition: color 0.2s;
         }
-        
+        .close-popover-btn:hover {
+            color: var(--danger);
+        }
+
         /* New CSS rule for disabled buttons */
         .btn-base:disabled {
             cursor: not-allowed;
@@ -303,6 +308,27 @@
         }
         .toggle-btn:hover {
             color: var(--highlight);
+        }
+
+        /* Recording Indicator Pulse */
+        #recordingIndicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: transparent;
+            transition: all 0.3s ease;
+        }
+
+        #recordingIndicator.is-recording {
+            background-color: var(--danger);
+            box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 0, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); }
         }
     </style>
 </head>
@@ -369,11 +395,14 @@
                         <input type="text" id="clipNameInput" placeholder="Enter clip name" class="p-3 rounded-lg bg-bg-dark border border-border-muted text-text placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-primary cursor-text">
                     </div>
                     <div class="button-group">
-                        <button id="recordButton" class="btn-base btn-control">Record</button>
+                        <div class="flex items-center gap-2">
+                            <span id="recordingIndicator" class="w-3 h-3 rounded-full bg-transparent transition-all duration-300"></span>
+                            <button id="recordButton" class="btn-base btn-control">Record</button>
+                        </div>
                     </div>
                 </div>
             </div>
-            
+
             <!-- Playback Control Card -->
             <div class="card">
                 <h2 class="text-2xl font-extrabold text-primary mb-4">Playback Controls</h2>
@@ -410,7 +439,7 @@
                     <div id="timecodeDisplay" class="text-xl font-mono font-bold text-primary">00:00:00:00</div>
                 </div>
             </div>
-            
+
             <!-- Device Status Card -->
             <div class="card">
                 <h2 class="text-2xl font-extrabold text-primary mb-4">Device Status</h2>
@@ -441,182 +470,188 @@
         // Use a constant for the local storage key for better maintainability
         const LOCAL_STORAGE_KEY_IP = 'hyperdeck-ip';
         const LOCAL_STORAGE_THEME = 'theme';
-        
-        // Caching DOM elements for efficiency
-        const hyperdeckIpInput = document.getElementById('hyperdeckIpInput');
-        const connectButton = document.getElementById('connectButton');
-        const disconnectButton = document.getElementById('disconnectButton');
-        const connectionStatusIndicator = document.getElementById('connectionStatusIndicator');
-        const connectionStatusText = document.getElementById('connectionStatusText');
-        const statusMessage = document.getElementById('statusMessage');
-        const timecodeDisplay = document.getElementById('timecodeDisplay');
-        const playButton = document.getElementById('playButton');
-        const stopButton = document.getElementById('stopButton');
-        const recordButton = document.getElementById('recordButton');
-        const prevClipButton = document.getElementById('prevClipButton');
-        const nextClipButton = document.getElementById('nextClipButton');
-        const sdiInputButton = document.getElementById('sdiInputButton');
-        const hdmiInputButton = document.getElementById('hdmiInputButton');
-        const clipNameInput = document.getElementById('clipNameInput');
-        const currentStatusSpan = document.getElementById('currentStatusSpan');
-        const currentInputSourceSpan = document.getElementById('currentInputSourceSpan');
-        const currentInputFormatSpan = document.getElementById('currentInputFormatSpan');
-        const currentAudioChannelsSpan = document.getElementById('currentAudioChannelsSpan');
-        const aboutButton = document.getElementById('aboutButton');
-        const aboutPopover = document.getElementById('aboutPopover');
-        const closeAboutPopover = document.getElementById('closeAboutPopover');
-        const appTitle = document.getElementById('appTitle');
-        const appVersion = document.getElementById('appVersion');
-        const appAuthor = document.getElementById('appAuthor');
-        const themeToggle = document.getElementById('themeToggle');
-        const moonIcon = document.getElementById('moonIcon');
-        const sunIcon = document.getElementById('sunIcon');
 
-        // Function to show status messages with styling
-        function showStatusMessage(message, type = 'status-info') {
-            statusMessage.textContent = message;
-            statusMessage.classList.remove('text-success', 'text-danger', 'text-warning', 'text-info');
-            if (type === 'status-success') {
-                statusMessage.classList.add('text-success');
-            } else if (type === 'status-error') {
-                statusMessage.classList.add('text-danger');
-            } else if (type === 'status-warn') {
-                statusMessage.classList.add('text-warning');
-            } else if (type === 'status-info') {
-                statusMessage.classList.add('text-info');
-            } else {
-                statusMessage.classList.add('text-text-muted');
+        // --- Application State ---
+        const state = {
+            ip: localStorage.getItem(LOCAL_STORAGE_KEY_IP) || '',
+            connection: 'disconnected', // 'connected' | 'disconnected'
+            deviceData: {
+                timecode: '00:00:00:00',
+                status: 'N/A',
+                inputSource: 'N/A',
+                inputFormat: 'N/A',
+                audioChannels: 'N/A',
+                isRecording: false
+            },
+            ui: {
+                theme: localStorage.getItem(LOCAL_STORAGE_THEME) || 'dark',
+                popoverVisible: false
             }
-        }
-        
-        // Function to update connection status UI elements
-        function updateConnectionStatus(status) {
-            if (status === 'connected') {
-                connectionStatusIndicator.classList.remove('status-disconnected');
-                connectionStatusIndicator.classList.add('status-connected');
-                connectionStatusText.textContent = 'Connected';
-                connectButton.style.display = 'none';
-                disconnectButton.style.display = 'block';
-                // Enable control buttons when connected
-                playButton.disabled = false;
-                stopButton.disabled = false;
-                recordButton.disabled = false;
-                prevClipButton.disabled = false;
-                nextClipButton.disabled = false;
-                sdiInputButton.disabled = false;
-                hdmiInputButton.disabled = false;
-                clipNameInput.disabled = false;
-            } else {
-                connectionStatusIndicator.classList.remove('status-connected');
-                connectionStatusIndicator.classList.add('status-disconnected');
-                connectionStatusText.textContent = 'Disconnected';
-                connectButton.style.display = 'block';
-                disconnectButton.style.display = 'none';
-                // Disable control buttons when disconnected
-                playButton.disabled = true;
-                stopButton.disabled = true;
-                recordButton.disabled = true;
-                prevClipButton.disabled = true;
-                nextClipButton.disabled = true;
-                sdiInputButton.disabled = true;
-                hdmiInputButton.disabled = true;
-                clipNameInput.disabled = true;
-            }
-        }
+        };
 
-        // --- Theme Toggle Logic ---
-        function applyTheme(theme) {
-            if (theme === 'light') {
+        // Caching DOM elements
+        const elements = {
+            hyperdeckIpInput: document.getElementById('hyperdeckIpInput'),
+            connectButton: document.getElementById('connectButton'),
+            disconnectButton: document.getElementById('disconnectButton'),
+            connectionStatusIndicator: document.getElementById('connectionStatusIndicator'),
+            connectionStatusText: document.getElementById('connectionStatusText'),
+            statusMessage: document.getElementById('statusMessage'),
+            timecodeDisplay: document.getElementById('timecodeDisplay'),
+            playButton: document.getElementById('playButton'),
+            stopButton: document.getElementById('stopButton'),
+            recordButton: document.getElementById('recordButton'),
+            prevClipButton: document.getElementById('prevClipButton'),
+            nextClipButton: document.getElementById('nextClipButton'),
+            sdiInputButton: document.getElementById('sdiInputButton'),
+            hdmiInputButton: document.getElementById('hdmiInputButton'),
+            clipNameInput: document.getElementById('clipNameInput'),
+            currentStatusSpan: document.getElementById('currentStatusSpan'),
+            currentInputSourceSpan: document.getElementById('currentInputSourceSpan'),
+            currentInputFormatSpan: document.getElementById('currentInputFormatSpan'),
+            currentAudioChannelsSpan: document.getElementById('currentAudioChannelsSpan'),
+            aboutButton: document.getElementById('aboutButton'),
+            aboutPopover: document.getElementById('aboutPopover'),
+            closeAboutPopover: document.getElementById('closeAboutPopover'),
+            appTitle: document.getElementById('appTitle'),
+            appVersion: document.getElementById('appVersion'),
+            appAuthor: document.getElementById('appAuthor'),
+            themeToggle: document.getElementById('themeToggle'),
+            moonIcon: document.getElementById('moonIcon'),
+            sunIcon: document.getElementById('sunIcon'),
+            recordingIndicator: document.getElementById('recordingIndicator')
+        };
+
+        // --- UI Rendering Engine ---
+        function updateUI() {
+            // Update Connection Status
+            const isConnected = state.connection === 'connected';
+            elements.connectionStatusIndicator.className = `w-4 h-4 rounded-full transition-colors ${isConnected ? 'status-connected' : 'status-disconnected'}`;
+            elements.connectionStatusText.textContent = isConnected ? 'Connected' : 'Disconnected';
+
+            elements.connectButton.style.display = isConnected ? 'none' : 'flex';
+            elements.disconnectButton.style.display = isConnected ? 'flex' : 'none';
+
+            // Update Control Buttons
+            const controls = [
+                elements.playButton, elements.stopButton, elements.recordButton,
+                elements.prevClipButton, elements.nextClipButton,
+                elements.sdiInputButton, elements.hdmiInputButton, elements.clipNameInput
+            ];
+            controls.forEach(el => {
+                if (el) el.disabled = !isConnected;
+            });
+
+            // Update Device Data
+            elements.timecodeDisplay.textContent = state.deviceData.timecode;
+            elements.currentStatusSpan.textContent = state.deviceData.status;
+            elements.currentInputSourceSpan.textContent = state.deviceData.inputSource;
+            elements.currentInputFormatSpan.textContent = state.deviceData.inputFormat;
+            elements.currentAudioChannelsSpan.textContent = state.deviceData.audioChannels;
+
+            // Update Recording Indicator
+            if (state.deviceData.isRecording) {
+                elements.recordingIndicator.classList.add('is-recording');
+            } else {
+                elements.recordingIndicator.classList.remove('is-recording');
+            }
+
+            // Update Popover
+            if (state.ui.popoverVisible) {
+                elements.aboutPopover.classList.add('show');
+            } else {
+                elements.aboutPopover.classList.remove('show');
+            }
+
+            // Update Theme
+            if (state.ui.theme === 'light') {
                 document.body.classList.add('light');
-                moonIcon.style.display = 'block';
-                sunIcon.style.display = 'none';
+                elements.moonIcon.style.display = 'block';
+                elements.sunIcon.style.display = 'none';
             } else {
                 document.body.classList.remove('light');
-                moonIcon.style.display = 'none';
-                sunIcon.style.display = 'block';
+                elements.moonIcon.style.display = 'none';
+                elements.sunIcon.style.display = 'block';
             }
         }
-        
-        function toggleTheme() {
-            if (document.body.classList.contains('light')) {
-                applyTheme('dark');
-                localStorage.setItem(LOCAL_STORAGE_THEME, 'dark');
-            } else {
-                applyTheme('light');
-                localStorage.setItem(LOCAL_STORAGE_THEME, 'light');
+
+        // --- Actions ---
+        function showStatusMessage(message, type = 'status-info')
+        {
+            elements.statusMessage.textContent = message;
+            elements.statusMessage.classList.remove('text-success', 'text-danger', 'text-warning', 'text-info');
+            const typeMap = {
+                'status-success': 'text-success',
+                'status-error': 'text-danger',
+                'status-warn': 'text-warning',
+                'status-info': 'text-info'
+            };
+            if (typeMap[type]) elements.statusMessage.classList.add(typeMap[type]);
+            else elements.statusMessage.classList.add('text-text-muted');
+        }
+
+        async function handleConnect() {
+            const ip = elements.hyperdeckIpInput.value.trim();
+            if (!ip) {
+                showStatusMessage('Please enter a HyperDeck IP address.', 'status-warn');
+                return;
             }
+
+            showStatusMessage(`Attempting to connect to ${ip}...`, 'status-info');
+            try {
+                const response = await window.electronAPI.connectHyperdeck(ip);
+                if (response.success) {
+                    state.connection = 'connected';
+                    showStatusMessage(response.message, 'status-success');
+                } else {
+                    state.connection = 'disconnected';
+                    showStatusMessage(response.message, 'status-error');
+                }
+            } catch (error) {
+                state.connection = 'disconnected';
+                showStatusMessage(`Failed to connect: ${error.message}`, 'status-error');
+            }
+            updateUI();
+        }
+
+        async function handleDisconnect() {
+            showStatusMessage('Disconnecting...', 'status-info');
+            try {
+                const response = await window.electronAPI.disconnectHyperdeck();
+                state.connection = 'disconnected';
+                showStatusMessage(response.message, 'status-info');
+            } catch (error) {
+                state.connection = 'disconnected';
+                showStatusMessage(`Failed to disconnect: ${error.message}`, 'status-error');
+            }
+            updateUI();
         }
 
         // --- Event Listeners and IPC Communication ---
-        
+
         // Add event listener for when the DOM is fully loaded
         document.addEventListener('DOMContentLoaded', () => {
-            const savedIp = localStorage.getItem(LOCAL_STORAGE_KEY_IP);
-            if (savedIp) {
-                hyperdeckIpInput.value = savedIp;
+            state.ip = elements.hyperdeckIpInput.value.trim();
+            if (state.ip) {
                 showStatusMessage('Loaded HyperDeck IP from previous session. Click Connect to verify.', 'status-info');
             } else {
                 showStatusMessage('Enter HyperDeck IP and use buttons to control.', 'status-info');
             }
 
-            // Apply saved theme preference or default to dark
-            const savedTheme = localStorage.getItem(LOCAL_STORAGE_THEME) || 'dark';
-            applyTheme(savedTheme);
-
-            // Set initial state of buttons and connection status
-            updateConnectionStatus('disconnected');
-            timecodeDisplay.textContent = '00:00:00:00'; 
-            currentStatusSpan.textContent = 'N/A';
-            currentInputSourceSpan.textContent = 'N/A';
-            currentInputFormatSpan.textContent = 'N/A';
-            currentAudioChannelsSpan.textContent = 'N/A';
+            updateUI();
         });
 
-        // Save IP to localStorage whenever the input changes
-        hyperdeckIpInput.addEventListener('input', () => {
-            localStorage.setItem(LOCAL_STORAGE_KEY_IP, hyperdeckIpInput.value.trim());
-            // Reset status when IP changes, as connection might be affected
-            updateConnectionStatus('disconnected');
-            showStatusMessage('IP changed. Click Connect to verify.', 'status-warning');
+        elements.hyperdeckIpInput.addEventListener('input', () => {
+            state.ip = elements.hyperdeckIpInput.value.trim();
+            localStorage.setItem(LOCAL_STORAGE_KEY_IP, state.ip);
+            state.connection = 'disconnected';
+            showStatusMessage('IP changed. Click Connect to verify.', 'status-warn');
+            updateUI();
         });
 
-        // Connect button click handler
-        connectButton.addEventListener('click', async () => {
-            const ip = hyperdeckIpInput.value.trim();
-            if (ip) {
-                showStatusMessage(`Attempting to connect to ${ip}...`, 'status-info');
-                try {
-                    const response = await window.electronAPI.connectHyperdeck(ip);
-                    if (response.success) {
-                        updateConnectionStatus('connected');
-                        showStatusMessage(response.message, 'status-success');
-                    } else {
-                        updateConnectionStatus('disconnected');
-                        showStatusMessage(response.message, 'status-error');
-                    }
-                } catch (error) {
-                    updateConnectionStatus('disconnected');
-                    showStatusMessage(`Failed to connect: ${error.message}`, 'status-error');
-                }
-            } else {
-                showStatusMessage('Please enter a HyperDeck IP address.', 'status-warning');
-            }
-        });
+        elements.connectButton.addEventListener('click', handleConnect);
+        elements.disconnectButton.addEventListener('click', handleDisconnect);
 
-        // Disconnect button click handler
-        disconnectButton.addEventListener('click', async () => {
-            showStatusMessage('Disconnecting...', 'status-info');
-            try {
-                const response = await window.electronAPI.disconnectHyperdeck();
-                updateConnectionStatus('disconnected');
-                showStatusMessage(response.message, 'status-info');
-            } catch (error) {
-                updateConnectionStatus('disconnected');
-                showStatusMessage(`Failed to disconnect: ${error.message}`, 'status-error');
-            }
-        });
-
-        // Listener for direct responses from HyperDeck (e.g., confirmations)
         window.electronAPI.onHyperdeckResponse((response) => {
             if (response.success) {
                 showStatusMessage(response.message, 'status-success');
@@ -625,7 +660,6 @@
             }
         });
 
-        // Listener for continuous status updates from HyperDeck
         window.electronAPI.onHyperdeckStatusUpdate((status) => {
             try {
                 // Split the response into lines and process each line
@@ -636,29 +670,27 @@
                     if (parts.length > 1) {
                         const key = parts[0].trim();
                         const value = parts.slice(1).join(':').trim();
-                        // Special handling for timecode which has a different format
                         if (key === 'timecode') {
-                            timecodeDisplay.textContent = value;
+                            state.deviceData.timecode = value;
                         } else {
                             statusData[key] = value;
                         }
                     }
                 });
-                
-                // Update the UI with the parsed status data
-                if (statusData['status']) {
-                    currentStatusSpan.textContent = statusData['status'];
-                }
-                if (statusData['video input']) {
-                    currentInputSourceSpan.textContent = statusData['video input'];
-                }
-                if (statusData['video format']) {
-                    currentInputFormatSpan.textContent = statusData['video format'];
-                }
-                if (statusData['audio channels']) {
-                    currentAudioChannelsSpan.textContent = statusData['audio channels'];
+
+                if (statusData['status']) state.deviceData.status = statusData['status'];
+                if (statusData['video input']) state.deviceData.inputSource = statusData['video input'];
+                if (statusData['video format']) state.deviceData.inputFormat = statusData['video format'];
+                if (statusData['audio channels']) state.deviceData.audioChannels = statusData['audio channels'];
+
+                // Special handling for recording status if the hardware tells us
+                if (statusData['recording'] === 'true' || state.deviceData.status.toLowerCase().includes('recording')) {
+                    state.deviceData.isRecording = true;
+                } else {
+                    state.deviceData.isRecording = false;
                 }
 
+                updateUI();
                 showStatusMessage('Device status updated.', 'status-info');
             } catch (e) {
                 console.error('Error parsing status update:', e);
@@ -666,64 +698,45 @@
             }
         });
 
-        // Control button event listeners
-        playButton.addEventListener('click', () => {
-            window.electronAPI.sendHyperdeckCommand('play');
-        });
-
-        stopButton.addEventListener('click', () => {
-            window.electronAPI.sendHyperdeckCommand('stop');
-        });
-
-        recordButton.addEventListener('click', () => {
-            const clipName = clipNameInput.value.trim();
+        elements.playButton.addEventListener('click', () => window.electronAPI.sendHyperdeckCommand('play'));
+        elements.stopButton.addEventListener('click', () => window.electronAPI.sendHyperdeckCommand('stop'));
+        elements.recordButton.addEventListener('click', () => {
+            const clipName = elements.clipNameInput.value.trim();
             let command = 'record';
             if (clipName) {
                 command += `: name: "${clipName}"`;
             }
             window.electronAPI.sendHyperdeckCommand(command);
         });
+        elements.prevClipButton.addEventListener('click', () => window.electronAPI.sendHyperdeckCommand('goto: clip previous'));
+        elements.nextClipButton.addEventListener('click', () => window.electronAPI.sendHyperdeckCommand('goto: clip next'));
+        elements.sdiInputButton.addEventListener('click', () => window.electronAPI.sendHyperdeckCommand('input: sdi'));
+        elements.hdmiInputButton.addEventListener('click', () => window.electronAPI.sendHyperdeckCommand('input: hdmi'));
 
-        prevClipButton.addEventListener('click', () => {
-            window.electronAPI.sendHyperdeckCommand('goto: clip previous');
-        });
-
-        nextClipButton.addEventListener('click', () => {
-            window.electronAPI.sendHyperdeckCommand('goto: clip next');
-        });
-        
-        // Input selection button event listeners
-        sdiInputButton.addEventListener('click', () => {
-            window.electronAPI.sendHyperdeckCommand('input: sdi');
-        });
-
-        hdmiInputButton.addEventListener('click', () => {
-            window.electronAPI.sendHyperdeckCommand('input: hdmi');
-        });
-
-        // About Popover functionality
-        let popoverVisible = false;
-
-        async function showAboutPopover() {
-            if (popoverVisible) return;
+        elements.aboutButton.addEventListener('click', async () => {
+            state.ui.popoverVisible = true;
             const appInfo = await window.electronAPI.getAppInfo();
-            appTitle.textContent = appInfo.name;
-            appVersion.textContent = `Version: ${appInfo.version}`;
-            appAuthor.textContent = `Author: ${appInfo.author}`;
-            
-            aboutPopover.classList.add('show');
-            popoverVisible = true;
-        }
+            elements.appTitle.textContent = appInfo.name;
+            elements.appVersion.textContent = `Version: ${appInfo.version}`;
+            elements.appAuthor.textContent = `Author: ${appInfo.author}`;
+            updateUI();
+        });
 
-        function hideAboutPopover() {
-            aboutPopover.classList.remove('show');
-            popoverVisible = false;
-        }
+        elements.closeAboutPopover.addEventListener('click', () => {
+            state.ui.popoverVisible = false;
+            updateUI();
+        });
 
-        aboutButton.addEventListener('click', showAboutPopover);
-        closeAboutPopover.addEventListener('click', hideAboutPopover);
-        window.electronAPI.onShowAboutPopover(showAboutPopover);
-        themeToggle.addEventListener('click', toggleTheme);
-    </script>
-</body>
-</html>
+        elements.themeToggle.addEventListener('click', () => {
+            state.ui.theme = state.ui.theme === 'light' ? 'dark' : 'light';
+            localStorage.setItem(LOCAL_STORAGE_THEME, state.ui.theme);
+            updateUI();
+        });
+
+        window.electronAPI.onShowAboutPopover(() => {
+            state.ui.popoverVisible = true;
+            updateUI();
+        });
+	</script>
+	</body>
+	</html>

@@ -3,29 +3,30 @@ import webbrowser
 import os
 import time
 import sys
+from typing import List
 
 # Determine the actual path of the running executable (launcher.exe)
-actual_exe_path = sys.executable
+actual_exe_path: str = sys.executable
 # Get the directory containing the running executable
 # Based on your feedback, if launcher.exe is at C:\Program Files (x86)\HyperDeckControl\launcher\launcher.exe
 # then launcher_exe_dir will be C:\Program Files (x86)\HyperDeckControl\launcher
-launcher_exe_dir = os.path.dirname(actual_exe_path)
+launcher_exe_dir: str = os.path.dirname(actual_exe_path)
 
 # Determine the application root directory.
 # Based on your feedback: launcher.exe is directly in 'YourAppRoot/launcher/'.
 # So, to get to 'YourAppRoot/', we need to go up one level from launcher_exe_dir.
-app_root_dir = os.path.abspath(os.path.join(launcher_exe_dir, '..')) # <--- CORRECTED: Go up only one level
+app_root_dir: str = os.path.abspath(os.path.join(launcher_exe_dir, '..')) # <--- CORRECTED: Go up only one level
 
 print(f"DEBUG: Launcher executable path (sys.executable): {actual_exe_path}")
 print(f"DEBUG: Directory containing launcher.exe: {launcher_exe_dir}")
 print(f"DEBUG: Calculated application root directory: {app_root_dir}")
 
 # Define the paths to your backend executable and frontend HTML file relative to the calculated application root.
-backend_exe_path = os.path.join(app_root_dir, 'app', 'app.exe')
-frontend_html_path = os.path.join(app_root_dir, 'index.html')
+backend_exe_path: str = os.path.join(app_root_dir, 'app', 'app.exe')
+frontend_html_path: str = os.path.join(app_root_dir, 'index.html')
 
 
-def start_backend_and_frontend():
+def start_backend_and_frontend() -> None:
     """
     Starts the backend server and opens the frontend HTML in the browser.
     """
@@ -33,7 +34,7 @@ def start_backend_and_frontend():
     print(f"Launcher: Attempting to open frontend at: {frontend_html_path}")
 
     # 1. Start the Flask Backend Server
-    server_process = None
+    server_process: subprocess.Popen | None = None
     try:
         # Check if the backend executable actually exists before attempting to launch
         if not os.path.exists(backend_exe_path):

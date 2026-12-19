@@ -13,7 +13,7 @@
   "author": "Neomal Abeyratne",
   "license": "MIT",
   "devDependencies": {
-    "electron": "^29.0.0",
-    "electron-packager": "^17.1.2"
+    "electron": "^45.8.2",
+    "electron-packager": "^14.2.1"
   }
 }

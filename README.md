@@ -1,3 +1,5 @@
+Version: 2.1.0
+
 # HyperDeck Remote Control
 
 ![App Screenshot](./Screenshot.png)
@@ -55,5 +57,3 @@ To build the standalone desktop application:
 ## Contribution
 Please open an issue to report bugs or submit a pull request for any improvements.
 
----
-Co-Authored-By: Claude Code <noreply@anthropic.com>

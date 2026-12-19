@@ -1,6 +1,6 @@
 [project]
 name = "hyperdeck-remote-control"
-version = "3.4.1"
+version = "2.0.0"
 description = "A desktop application to control HyperDeck devices via LAN."
 authors = [{name = "Neomal Abeyratne"}]
 dependencies = [

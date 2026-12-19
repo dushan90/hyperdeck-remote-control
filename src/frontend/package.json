@@ -1,6 +1,6 @@
 {
   "name": "HyperDeck Controller",
-  "version": "3.4.1",
+  "version": "2.0.0",
   "description": "A desktop application to control HyperDeck devices.",
   "main": "main.js",
   "scripts": {
